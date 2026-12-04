@@ -20,6 +20,12 @@ from app.services.drone_survey import DroneSurveyService
 from app.services.satellite_insar import SatelliteInsarService
 from app.services.public_education import PublicEducationService
 from app.services.duty_schedule import DutyScheduleService
+from app.services.warning_supplement import WarningSupplementService
+from app.services.warning_adoption import WarningAdoptionService
+from app.services.print_order import PrintOrderService
+from app.services.dispatch_record import DispatchRecordService
+from app.services.dissemination_event import DisseminationEventService
+from app.services.round_settlement import RoundSettlementService
 
 SERVICES: dict[str, BaseModuleService] = {
     "hazard_point": HazardPointService(),
@@ -40,8 +46,41 @@ SERVICES: dict[str, BaseModuleService] = {
     "satellite_insar": SatelliteInsarService(),
     "public_education": PublicEducationService(),
     "duty_schedule": DutyScheduleService(),
+    # 预警发布范围更新 × 科普宣传采用范围一致性场景
+    "warning_supplement": WarningSupplementService(),
+    "warning_adoption": WarningAdoptionService(),
+    "print_order": PrintOrderService(),
+    "dispatch_record": DispatchRecordService(),
+    "dissemination_event": DisseminationEventService(),
+    "round_settlement": RoundSettlementService(),
 }
 
 
 def service_for(module: str) -> BaseModuleService | None:
     return SERVICES.get(module)
+
+
+# 模块 key 别名：同一领域表与服务在不同调用约定下可能使用的命名。
+# 别名指向同一个服务实例，其 MODULE 仍为规范表名，保证读写同一批记录。
+MODULE_ALIASES: dict[str, str] = {
+    "early_warning_supplement": "warning_supplement",
+    "warning_report": "warning_supplement",
+    "scope_correction": "warning_supplement",
+    "warning_scope_update": "warning_supplement",
+    "adoption_form": "warning_adoption",
+    "dissemination_adoption": "warning_adoption",
+    "warning_adoption_form": "warning_adoption",
+    "printing_order": "print_order",
+    "distribution_order": "print_order",
+    "print_acceptance": "print_order",
+    "dispatch_log": "dispatch_record",
+    "distribution_record": "dispatch_record",
+    "distribution_ledger": "dispatch_record",
+    "coordination_event": "dissemination_event",
+    "dissemination_log": "dissemination_event",
+    "settlement": "round_settlement",
+    "distribution_settlement": "round_settlement",
+    "round_review": "round_settlement",
+}
+for _alias, _canonical in MODULE_ALIASES.items():
+    SERVICES.setdefault(_alias, SERVICES[_canonical])

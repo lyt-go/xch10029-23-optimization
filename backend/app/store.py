@@ -26,6 +26,25 @@ class Store:
                     for name, rows in SEED_ROWS.items()
                 ],
             )
+            # 增量合并：旧库中已存在的模块保留其运行期数据，仅补齐种子里新增的记录
+            # （按 id 去重，已有 id 以库内数据为准），保证新场景数据在任何启动方式下就绪。
+            for name, seed_rows in SEED_ROWS.items():
+                if not seed_rows:
+                    continue
+                row = db.execute(
+                    "SELECT records FROM modules WHERE name=?", (name,)
+                ).fetchone()
+                if row is None:
+                    continue
+                records = json.loads(row[0])
+                existing_ids = {int(r.get("id", 0)) for r in records if r.get("id") is not None}
+                added = [r for r in seed_rows if int(r.get("id", 0)) not in existing_ids]
+                if added:
+                    records.extend(added)
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records, ensure_ascii=False), name),
+                    )
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)

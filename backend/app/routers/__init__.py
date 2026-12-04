@@ -1,6 +1,8 @@
-"""业务路由汇总：所有模块共用一套资源路由，由领域服务完成分派。"""
+"""业务路由汇总：专用协调路由先注册，通用资源路由按模块 key 分派。"""
 from __future__ import annotations
 
-from app.routers import resource
+from app.routers import dissemination, resource
 
-ROUTERS = [resource]
+# 顺序敏感：dissemination 的 /api/dissemination/... 多段路径必须先于
+# resource 的 /api/{module}/{entry_id} 动态路由匹配。
+ROUTERS = [dissemination, resource]

@@ -5,6 +5,7 @@
       <nav class="nav-list">
         <RouterLink to="/" class="nav-item">运营概览</RouterLink>
         <RouterLink to="/risk" class="nav-item">风险仪表板</RouterLink>
+        <RouterLink to="/coordination" class="nav-item nav-highlight">传播协调台（EW-531）</RouterLink>
         <RouterLink v-for="item in navItems" :key="item.path" :to="item.path" class="nav-item">
           {{ item.label }}
         </RouterLink>
@@ -30,6 +31,8 @@ const navItems = [
   { label: "应急方案", path: "/emergency_plan" },
   { label: "疏散演练", path: "/evacuation_drill" },
   { label: "预警发布", path: "/early_warning" },
+  { label: "预警补报", path: "/warning_supplement" },
+  { label: "传播采用单", path: "/warning_adoption" },
   { label: "避让搬迁", path: "/relocate_record" },
   { label: "地质调查", path: "/geology_survey" },
   { label: "专家评审", path: "/expert_review" },
@@ -38,6 +41,10 @@ const navItems = [
   { label: "无人机巡查", path: "/drone_survey" },
   { label: "卫星InSAR", path: "/satellite_insar" },
   { label: "科普宣传", path: "/public_education" },
+  { label: "印发受理单", path: "/print_order" },
+  { label: "发放台账", path: "/dispatch_record" },
+  { label: "协调事件链", path: "/dissemination_event" },
+  { label: "本轮分发核定", path: "/round_settlement" },
   { label: "值班安排", path: "/duty_schedule" },
 ]
 </script>

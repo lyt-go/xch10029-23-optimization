@@ -75,3 +75,47 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 预警发布范围更新 × 科普宣传采用范围一致性（EW-531 场景）
+
+`app/services/dissemination.py` 是该场景的领域协调器，种子数据内置完整初始态势：
+
+- `early_warning` EW-531：同一轮发布覆盖**河西村、河东村**（v1）；同点 HP-25006 另有警次 EW-528（仅河西，自带采用单 AD-528-01，许可不得借给 EW-531）。
+- `warning_supplement` PS-186：预警补报取消河西、保留河东；适用后 EW-531 升至 v2、有效范围仅河东，v1 范围/版本/时间进入 `版本留档`。
+- `warning_adoption`：预警传播采用单 AD-531-01（v1 两村，原选择留档不静默改写）、AD-528-01（EW-528 自有）、撤区后复核保存的 AD-531-2（EW-531 v2 仅河东）。
+- `print_order`：ED-141（已受理的河西·河东合版一摞宣传页，未交村委）、ED-142（另一班送来的独立河东小册）、ED-138（撤回前已交付的首批旧版）；流程中派生 ED-141-R1（仅河东返工，排下一班 `2026-12-04 20:00` 第 1 顺位）。
+- `dispatch_record`：FX-531-01（撤回前 EW-531 v1 旧版，原样可查）与流程中登记的 FX-531-02（ED-142 河东小册真正交付河东村委会）。
+- `dissemination_event` 记录全过程事件；`round_settlement` 保存本轮核定单 `SETTLE-EW-531`，写明为什么只能给一村分发。
+
+业务铁律（服务层强制，通用登记/动作接口同样生效）：
+
+1. PS-186 撤河西后，任何模块都不能再新增对河西的有效宣传发布（采用单/印发单/发放记录/科普草稿均校验当前有效区域）。
+2. 传播采用单必须与来源警次一致；同点另一警次（EW-528）的许可不能借给 EW-531。
+3. 科普宣传必须凭覆盖对应区域的有效采用单办理真实分发；发放台账记录当班最终发出的材料、地区与警次版本。
+4. 变更不静默改写编辑前选择：ED-141、AD-531-01、两村科普草稿的原始字段保留，返工/新采用单以派生记录呈现。
+5. 撤回前已发旧版按原刊发范围、预警版本、时间冻结回查（`GET /api/dissemination/trace/EW-531`）。
+6. 印发席当班完成产能为 1：ED-142 依序抢占当班槽位后，ED-141 河东返工只能排下一班；本轮实际交付村委的是 ED-142 河东小册。
+
+专用接口（均在 `app/routers/dissemination.py`，先于动态 `/{module}` 路由注册）：
+
+```text
+GET  /api/dissemination/scenario?warning=EW-531          场景完整状态
+GET  /api/dissemination/trace/EW-531                    按范围/版本/时间回查
+GET  /api/dissemination/print-queue                     当班槽位与下一班队列
+GET  /api/dissemination/settlement/EW-531               本轮核定单
+POST /api/dissemination/print-orders/ED-141/claim        印发席领单
+POST /api/dissemination/supplements/PS-186/apply        适用补报、撤河西
+POST /api/dissemination/adoptions/review                 复核并保存采用单（可传 code/values）
+POST /api/dissemination/print-orders/ED-142/preempt      河东小册抢占当班
+POST /api/dissemination/print-orders/ED-141/rework       从原受理派生仅河东返工
+POST /api/dissemination/print-orders/ED-142/deliver     交付村委并登记发放台账
+POST /api/dissemination/print-orders/ED-141/retain-old   已印旧页留存回查
+POST /api/dissemination/settle/EW-531                    生成本轮核定说明
+POST /api/dissemination/resolve/EW-531                  一键按规定顺序执行全流程（幂等）
+```
+
+上述对象也全部接入通用资源接口：模块 key 为 `warning_supplement`、`warning_adoption`、`print_order`、
+`dispatch_record`、`dissemination_event`、`round_settlement`（另注册了少量命名别名），
+可经 `GET/POST /api/{module}` 与 `POST /api/{module}/{id}/actions` 操作；
+前端「传播协调台（EW-531）」路由 `/coordination` 提供分步按钮与一键流程。
+
